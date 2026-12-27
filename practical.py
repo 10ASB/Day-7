@@ -17,6 +17,17 @@ assert entropy(list(map(str.lower,labels))) == 1
 data = load_iris()
 a,b,c,d = train_test_split(data.data,data.target,stratify=data.target,random_state=42)
 forest = RandomForestClassifier(oob_score=True,random_state=42).fit(a,c)
+# Exclude rows with no out-of-bag votes from uncertainty calculations.
+votes = forest.oob_decision_function_
+covered = votes.sum(axis=1) > 0
+oob_labels = forest.classes_[votes[covered].argmax(axis=1)]
+print('OOB coverage', int(covered.sum()), 'of', len(c))
+for species, name in enumerate(data.target_names):
+    mask = c[covered] == species
+    if mask.any():
+        print(name, 'OOB recall', (oob_labels[mask] == species).mean(), 'support', mask.sum())
+if covered.all():
+    np.testing.assert_allclose((oob_labels == c).mean(), forest.oob_score_)
 print('OOB',forest.oob_score_,'test',forest.score(b,d))
 result = permutation_importance(forest,b,d,n_repeats=20,random_state=42)
 for row in zip(data.feature_names,forest.feature_importances_,result.importances_mean,result.importances_std):
