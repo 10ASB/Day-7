@@ -11,9 +11,23 @@ def entropy(labels):
     p = [v/len(labels) for v in Counter(labels).values()]
     return -sum(x*log2(x) for x in p)
 
+def information_gain(labels, branches):
+    if not labels or len(labels) != len(branches):
+        raise ValueError("Provide one branch per example")
+    children = {}
+    for label, branch in zip(labels, branches):
+        children.setdefault(branch, []).append(label)
+    return entropy(labels) - sum(len(child) * entropy(child)
+                                 for child in children.values()) / len(labels)
+
+
 labels = ['Yes','YES','No','No']
 print('Raw and normalized entropy',entropy(labels),entropy(list(map(str.lower,labels))))
 assert entropy(list(map(str.lower,labels))) == 1
+normalized = [label.lower() for label in labels]
+assert np.isclose(information_gain(normalized, [0,0,1,1]), 1)
+assert np.isclose(information_gain(normalized, [0,1,0,1]), 0)
+print("Gain for a 3:1 split", information_gain(normalized, [0,0,0,1]))
 data = load_iris()
 a,b,c,d = train_test_split(data.data,data.target,stratify=data.target,random_state=42)
 forest = RandomForestClassifier(oob_score=True,random_state=42).fit(a,c)
