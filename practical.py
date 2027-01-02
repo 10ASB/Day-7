@@ -12,7 +12,7 @@ def entropy(labels):
     return -sum(x*log2(x) for x in p)
 
 def information_gain(labels, branches):
-    if not labels or len(labels) != len(branches):
+    if len(labels) == 0 or len(labels) != len(branches):
         raise ValueError("Provide one branch per example")
     children = {}
     for label, branch in zip(labels, branches):
@@ -30,6 +30,12 @@ assert np.isclose(information_gain(normalized, [0,1,0,1]), 0)
 print("Gain for a 3:1 split", information_gain(normalized, [0,0,0,1]))
 data = load_iris()
 a,b,c,d = train_test_split(data.data,data.target,stratify=data.target,random_state=42)
+# On Iris, compare a numeric threshold split against the unsplit training set.
+branches = a[:, 2] <= np.median(a[:, 2])
+gain = information_gain(c, branches)
+assert 0 <= gain <= entropy(c)
+assert np.isclose(information_gain(c, np.zeros(len(c))), 0)
+print("Petal length median split gain (bits)", gain)
 forest = RandomForestClassifier(oob_score=True,random_state=42).fit(a,c)
 # Exclude rows with no out-of-bag votes from uncertainty calculations.
 votes = forest.oob_decision_function_
